@@ -18,7 +18,7 @@ public class CodeReviewApplication {
             System.out.println("⚡ Loading environment variables from: " + dotenvFile.getAbsolutePath());
             try {
                 Dotenv dotenv = Dotenv.configure()
-                        .directory(dotenvFile.getParent())
+                        .directory(dotenvFile.getAbsoluteFile().getParent())
                         .filename(dotenvFile.getName())
                         .ignoreIfMalformed()
                         .ignoreIfMissing()
