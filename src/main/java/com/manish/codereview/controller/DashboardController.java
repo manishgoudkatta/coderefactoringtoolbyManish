@@ -25,9 +25,9 @@ public class DashboardController {
     public String index(@CookieValue(value = "session", required = false) String session) {
         User user = userStoreService.getUserBySession(session);
         if (user != null) {
-            return "forward:/static/dashboard.html";
+            return "forward:/dashboard.html";
         }
-        return "forward:/static/index.html";
+        return "forward:/index.html";
     }
 
     @GetMapping("/health")
