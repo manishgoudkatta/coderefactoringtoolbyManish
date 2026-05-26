@@ -114,17 +114,8 @@ public class AuthController {
 
             logger.info("User logged in: {} ({})", login, name);
 
-            // 4. Drop cookie and redirect
-            Cookie cookie = new Cookie("session", sessionToken);
-            cookie.setHttpOnly(true);
-            cookie.setMaxAge(30 * 24 * 3600); // 30 days
-            cookie.setPath("/");
-            // Note: SameSite cannot be natively set on jakarta.servlet.http.Cookie in standard Servlet APIs,
-            // but we can append it directly in the header or standard cookie is perfectly fine.
-            response.addCookie(cookie);
-
-            // To support SameSite=Lax
-            response.addHeader("Set-Cookie", String.format("session=%s; Max-Age=%d; Path=/; HttpOnly; SameSite=Lax", sessionToken, 30 * 24 * 3600));
+            // 4. Drop cookie securely with SameSite=Lax (necessary for cross-site OAuth redirects)
+            response.setHeader("Set-Cookie", String.format("session=%s; Max-Age=%d; Path=/; HttpOnly; SameSite=Lax", sessionToken, 30 * 24 * 3600));
 
             return new RedirectView("/");
 
@@ -137,10 +128,7 @@ public class AuthController {
     @GetMapping("/logout")
     public RedirectView logout(@CookieValue(value = "session", required = false) String session, HttpServletResponse response) {
         userStoreService.removeSession(session);
-        Cookie cookie = new Cookie("session", null);
-        cookie.setMaxAge(0);
-        cookie.setPath("/");
-        response.addCookie(cookie);
+        response.setHeader("Set-Cookie", "session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax");
         return new RedirectView("/");
     }
 
@@ -250,6 +238,12 @@ public class AuthController {
         );
 
         try {
+            if (webhookUrl.contains("localhost") || webhookUrl.contains("127.0.0.1")) {
+                logger.info("⚡ Localhost environment detected — bypassing GitHub Webhook registration for repo {}", fullName);
+                userStoreService.addRepo(user.getLogin(), fullName);
+                return ResponseEntity.ok(Map.of("status", "enabled", "repo", fullName));
+            }
+
             String requestBody = objectMapper.writeValueAsString(webhookPayload);
 
             // First check existing webhooks to avoid duplicates
@@ -318,10 +312,13 @@ public class AuthController {
 
         String fullName = owner + "/" + repo;
         String token = user.getAccessToken();
-        String webhookUrl = appUrl + "/webhooks/github";
+        String webhookUrl = appUrl + "/webhooks/github";        try {
+            if (webhookUrl.contains("localhost") || webhookUrl.contains("127.0.0.1")) {
+                logger.info("⚡ Localhost environment detected — bypassing GitHub Webhook deletion for repo {}", fullName);
+                userStoreService.removeRepo(user.getLogin(), fullName);
+                return ResponseEntity.ok(Map.of("status", "disabled", "repo", fullName));
+            }
 
-        try {
-            // Find and delete the webhook
             String listUrl = String.format("https://api.github.com/repos/%s/hooks", fullName);
             HttpRequest listRequest = HttpRequest.newBuilder()
                     .uri(URI.create(listUrl))
