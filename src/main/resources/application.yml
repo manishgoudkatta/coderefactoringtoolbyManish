@@ -1,0 +1,35 @@
+server:
+  port: 8000
+  servlet:
+    context-path: ""
+
+spring:
+  application:
+    name: codereview
+  main:
+    banner-mode: "off"
+
+app:
+  url: "${APP_URL:http://localhost:8000}"
+  session-secret: "${SESSION_SECRET:change-me-in-production}"
+  review-api-key: "${REVIEW_API_KEY:}"
+
+github:
+  webhook-secret: "${GITHUB_WEBHOOK_SECRET:}"
+  token: "${GITHUB_TOKEN:}"
+  client-id: "${GITHUB_CLIENT_ID:}"
+  client-secret: "${GITHUB_CLIENT_SECRET:}"
+
+llm:
+  provider: "${LLM_PROVIDER:groq}"
+  groq-api-key: "${GROQ_API_KEY:}"
+  openai-api-key: "${OPENAI_API_KEY:}"
+  ollama-base-url: "${OLLAMA_BASE_URL:http://localhost:11434}"
+  model: "${LLM_MODEL:llama-3.3-70b-versatile}"
+
+logging:
+  level:
+    root: INFO
+    com.manish.codereview: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} │ %-5level │ %logger{36} │ %msg%n"
